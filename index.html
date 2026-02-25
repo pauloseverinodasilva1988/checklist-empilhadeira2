@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>FleetCheck - Inspeção de Empilhadeiras</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0B2447 0%, #19376D 100%);
+            min-height: 100vh;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .app-container {
+            max-width: 480px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Header com título destacado */
+        .app-header {
+            margin-bottom: 20px;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            position: relative;
+        }
+
+        .header-title h1 {
+            font-size: 32px;
+            font-weight: 800;
+            color: white;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+            letter-spacing: 1px;
+            position: relative;
+        }
+
+        .header-title h1::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 0;
+            width: 60px;
+            height: 4px;
+            background: #FFD700;
+            border-radius: 2px;
+            box-shadow: 0 0 10px #FFD700;
+        }
+
+        .btn-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            border: none;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(5px);
+            cursor: pointer;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-icon:active {
+            transform: scale(0.95);
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .btn-icon.hidden {
+            display: none;
+        }
+
+        /* Cards com glassmorphism melhorado */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Stats cards com cores vibrantes */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #0B2447 0%, #19376D 100%);
+            border-radius: 20px;
+            padding: 20px 16px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+        }
+
+        .stat-card:first-child {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        }
+
+        .stat-card:last-child {
+            background: linear-gradient(135deg, #8B0000 0%, #B22222 100%);
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 800;
+            margin-bottom: 4px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .stat-trend {
+            font-size: 12px;
+            opacity: 0.8;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* Menu principal melhorado */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .menu-item {
+            background: white;
+            border-radius: 20px;
+            padding: 24px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .menu-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+        }
+
+        .menu-item:active {
+            transform: scale(0.98);
+            border-color: #0B2447;
+        }
+
+        .menu-icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+        }
+
+        .menu-title {
+            font-weight: 700;
+            color: #0B2447;
+            margin-bottom: 4px;
+            font-size: 16px;
+        }
+
+        .menu-desc {
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* Tags de início rápido */
+        .quick-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 20px 0 12px 0;
+            color: #0B2447;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .section-title span:first-child {
+            font-size: 24px;
+        }
+
+        .tag {
+            padding: 14px 24px;
+            background: #f0f4f8;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #0B2447;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+            flex: 1;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .tag:active {
+            background: #0B2447;
+            color: white;
+            transform: scale(0.98);
+        }
+
+        .tag.active {
+            background: #0B2447;
+            color: white;
+        }
+
+        /* Formulário moderno */
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #0B2447;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .modern-input {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 16px;
+            font-size: 16px;
+            transition: all 0.2s;
+            background: #f8f9fa;
+        }
+
+        .modern-input:focus {
+            outline: none;
+            border-color: #0B2447;
+            background: white;
+            box-shadow: 0 4px 12px rgba(11, 36, 71, 0.15);
+        }
+
+        .modern-select {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 16px;
+            font-size: 16px;
+            background: #f8f9fa;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%230B2447' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+        }
+
+        /* Checklist items moderno */
+        .checklist-container {
+            background: #f8f9fa;
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 20px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .checklist-container h3 {
+            color: #0B2447;
+            font-size: 18px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checklist-item-modern {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            background: white;
+            border-radius: 14px;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            border: 1px solid #f0f0f0;
+        }
+
+        .item-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .item-icon {
+            width: 44px;
+            height: 44px;
+            background: #f0f4f8;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            color: #0B2447;
+        }
+
+        .item-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 15px;
+        }
+
+        .status-buttons {
+            display: flex;
+            gap: 6px;
+        }
+
+        .status-btn {
+            width: 48px;
+            height: 48px;
+            border: none;
+            border-radius: 12px;
+            font-size: 22px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #f0f0f0;
+            color: #666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .status-btn.active[data-status="Conforme"] {
+            background: #4caf50;
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+
+        .status-btn.active[data-status="Nao Conforme"] {
+            background: #f44336;
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(244, 67, 54, 0.3);
+        }
+
+        .status-btn.active[data-status="Nao Aplicavel"] {
+            background: #ff9800;
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(255, 152, 0, 0.3);
+        }
+
+        /* Botões de ação */
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .btn-primary {
+            flex: 1;
+            padding: 18px;
+            border: none;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #0B2447;
+            color: white;
+            box-shadow: 0 8px 16px rgba(11, 36, 71, 0.3);
+        }
+
+        .btn-primary:active {
+            transform: translateY(2px);
+            box-shadow: 0 4px 8px rgba(11, 36, 71, 0.3);
+        }
+
+        .btn-secondary {
+            flex: 1;
+            padding: 18px;
+            border: 2px solid #0B2447;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+            color: #0B2447;
+        }
+
+        .btn-secondary:active {
+            background: #f0f4f8;
+            transform: scale(0.98);
+        }
+
+        .btn-danger {
+            padding: 12px 20px;
+            border: 2px solid #f44336;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            background: white;
+            color: #f44336;
+            transition: all 0.2s;
+        }
+
+        .btn-danger:active {
+            background: #f44336;
+            color: white;
+        }
+
+        /* Histórico melhorado */
+        .historico-item-modern {
+            background: white;
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-left: 6px solid;
+        }
+
+        .historico-item-modern.conforme {
+            border-left-color: #4caf50;
+        }
+
+        .historico-item-modern.naoconforme {
+            border-left-color: #f44336;
+        }
+
+        .historico-header-modern {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .historico-badge {
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .badge-conforme {
+            background: #e8f5e9;
+            color: #4caf50;
+        }
+
+        .badge-naoconforme {
+            background: #ffebee;
+            color: #f44336;
+        }
+
+        .historico-info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .info-chip {
+            background: #f5f5f5;
+            padding: 8px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #333;
+        }
+
+        /* Modal melhorado */
+        .modal-modern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+
+        .modal-content-modern {
+            background: white;
+            border-radius: 32px;
+            padding: 24px;
+            max-width: 400px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+        }
+
+        /* Toast melhorado */
+        .toast-modern {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0B2447;
+            color: white;
+            padding: 16px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            z-index: 1001;
+            animation: slideUp 0.3s;
+            box-shadow: 0 10px 30px rgba(11, 36, 71, 0.5);
+            font-size: 15px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsividade */
+        @media (max-width: 400px) {
+            .menu-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .input-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .status-buttons {
+                gap: 4px;
+            }
+            
+            .status-btn {
+                width: 42px;
+                height: 42px;
+                font-size: 20px;
+            }
+            
+            .header-title h1 {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <div class="app-header">
+            <div class="header-title">
+                <h1>FleetCheck</h1>
+                <button class="btn-icon" id="btnVoltar" onclick="voltarTelaAnterior()">←</button>
+            </div>
+        </div>
+
+        <!-- Toast e Modal -->
+        <div id="toast" class="toast-modern hidden"></div>
+        
+        <div id="modal" class="modal-modern hidden" onclick="fecharModalFora(event)">
+            <div class="modal-content-modern">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h3 id="modalTitle" style="color: #0B2447; font-size: 20px;">Detalhes</h3>
+                    <button class="btn-icon" onclick="fecharModal()" style="width: 40px; height: 40px; background: #f0f0f0; color: #333;">✕</button>
+                </div>
+                <pre id="modalBody" style="background: #f5f5f5; padding: 16px; border-radius: 16px; margin-bottom: 20px; white-space: pre-wrap; color: #333; font-family: monospace; line-height: 1.6;"></pre>
+                <button class="btn-primary" onclick="fecharModal()" style="width: 100%;">Fechar</button>
+            </div>
+        </div>
+
+        <!-- Tela Inicial -->
+        <div id="tela-inicial">
+            <div class="glass-card">
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Hoje</div>
+                        <div class="stat-value" id="statsHoje">0</div>
+                        <div class="stat-trend">inspeções realizadas</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Não conformes</div>
+                        <div class="stat-value" id="statsNaoConforme">0</div>
+                        <div class="stat-trend">últimos 7 dias</div>
+                    </div>
+                </div>
+
+                <!-- Menu Principal -->
+                <div class="menu-grid">
+                    <div class="menu-item" onclick="irParaNovoChecklist()">
+                        <div class="menu-icon">📝</div>
+                        <div class="menu-title">Novo Checklist</div>
+                        <div class="menu-desc">Iniciar inspeção</div>
+                    </div>
+                    <div class="menu-item" onclick="irParaHistorico()">
+                        <div class="menu-icon">📊</div>
+                        <div class="menu-title">Histórico</div>
+                        <div class="menu-desc">Ver registros</div>
+                    </div>
+                    <div class="menu-item" onclick="exportarCSV()">
+                        <div class="menu-icon">📤</div>
+                        <div class="menu-title">Exportar</div>
+                        <div class="menu-desc">CSV/Excel</div>
+                    </div>
+                    <div class="menu-item" onclick="limparDados()">
+                        <div class="menu-icon">🗑️</div>
+                        <div class="menu-title">Limpar</div>
+                        <div class="menu-desc">Resetar dados</div>
+                    </div>
+                </div>
+
+                <!-- Início Rápido -->
+                <div class="section-title">
+                    <span>⚡</span>
+                    <span>Início rápido</span>
+                </div>
+                <div class="quick-tags">
+                    <span class="tag" onclick="inicioRapido('aGas')">⛽ A Gás</span>
+                    <span class="tag" onclick="inicioRapido('eletrica')">⚡ Elétrica</span>
+                    <span class="tag" onclick="inicioRapido('paleteira')">🛒 Paleteira</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tela do Formulário -->
+        <div id="tela-form" class="hidden">
+            <div class="glass-card">
+                <form id="checklistForm" onsubmit="return salvarChecklist(event)">
+                    <!-- Informações básicas -->
+                    <div class="input-grid">
+                        <div class="input-group">
+                            <label>📅 Data</label>
+                            <input type="date" id="data" name="data" class="modern-input" required>
+                        </div>
+                        <div class="input-group">
+                            <label>⏰ Hora</label>
+                            <input type="time" id="hora" name="hora" class="modern-input" required>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>👤 Operador</label>
+                        <input type="text" id="nome" name="nome" class="modern-input" placeholder="Nome do operador" required>
+                    </div>
+
+                    <div class="input-grid">
+                        <div class="input-group">
+                            <label>🔧 Tipo</label>
+                            <select id="empilhadeira_tipo" name="empilhadeira_tipo" class="modern-select" onchange="displayChecklist()" required>
+                                <option value="">Selecionar...</option>
+                                <option value="aGas">⛽ A Gás</option>
+                                <option value="eletrica">⚡ Elétrica</option>
+                                <option value="paleteira">🛒 Paleteira</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>⏱️ Turno</label>
+                            <select id="turno" name="turno" class="modern-select" required>
+                                <option value="">Selecionar...</option>
+                                <option value="manha">🌅 Manhã</option>
+                                <option value="tarde">☀️ Tarde</option>
+                                <option value="noite">🌙 Noite</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>📦 Operação</label>
+                        <input type="text" id="operacao" name="operacao" class="modern-input" placeholder="Ex: Carga e Descarga" required>
+                    </div>
+
+                    <!-- Checklist A Gás -->
+                    <div id="checklist_aGas" class="checklist-container hidden">
+                        <h3>⛽ Checklist A Gás</h3>
+                        
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🦶</div>
+                                <span class="item-name">Pedais</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pedais', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pedais', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pedais', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🔋</div>
+                                <span class="item-name">Bateria</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Bateria', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Bateria', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Bateria', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🔄</div>
+                                <span class="item-name">Direção</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Direcao', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Direcao', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Direcao', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">📢</div>
+                                <span class="item-name">Buzina</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Buzina', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Buzina', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Buzina', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">👁️</div>
+                                <span class="item-name">Retrovisores</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Retrovisores', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Retrovisores', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Retrovisores', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">⚙️</div>
+                                <span class="item-name">Pneus</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pneus', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pneus', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pneus', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">💺</div>
+                                <span class="item-name">Assento</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Assento', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Assento', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Assento', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🏠</div>
+                                <span class="item-name">Cabine</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Cabine', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Cabine', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Cabine', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🛡️</div>
+                                <span class="item-name">Protetor carga</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Protetor_de_carga', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Protetor_de_carga', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Protetor_de_carga', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🛑</div>
+                                <span class="item-name">Freio estacionamento</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Freio_de_estacionamento', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Freio_de_estacionamento', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Freio_de_estacionamento', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">📊</div>
+                                <span class="item-name">Painel</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Painel_de_instrumentacao', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Painel_de_instrumentacao', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Painel_de_instrumentacao', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">💡</div>
+                                <span class="item-name">Faróis</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Farois', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Farois', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Farois', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🔊</div>
+                                <span class="item-name">Sinal sonoro</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Sinal_Sonoro', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Sinal_Sonoro', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Sinal_Sonoro', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🕹️</div>
+                                <span class="item-name">Alavanca comandos</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Alavanca_de_comandos', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Alavanca_de_comandos', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Alavanca_de_comandos', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🍴</div>
+                                <span class="item-name">Garfo</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Garfos', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Garfos', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Garfos', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">⛓️</div>
+                                <span class="item-name">Corrente</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Corrente', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Corrente', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Corrente', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">📏</div>
+                                <span class="item-name">Fardil</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Fardil', 'aGas')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Fardil', 'aGas')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Fardil', 'aGas')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Checklist Elétrica -->
+                    <div id="checklist_eletrica" class="checklist-container hidden">
+                        <h3>⚡ Checklist Elétrica</h3>
+                        
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🦶</div>
+                                <span class="item-name">Pedais</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pedais', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pedais', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pedais', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🔋</div>
+                                <span class="item-name">Bateria</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Bateria', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Bateria', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Bateria', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🔄</div>
+                                <span class="item-name">Direção</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Direcao', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Direcao', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Direcao', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">📢</div>
+                                <span class="item-name">Buzina</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Buzina', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Buzina', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Buzina', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">👁️</div>
+                                <span class="item-name">Retrovisores</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Retrovisores', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Retrovisores', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Retrovisores', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">⚙️</div>
+                                <span class="item-name">Pneus</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pneus', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pneus', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pneus', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">💺</div>
+                                <span class="item-name">Assento</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Assento', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Assento', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Assento', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🏠</div>
+                                <span class="item-name">Cabine</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Cabine', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Cabine', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Cabine', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🛡️</div>
+                                <span class="item-name">Protetor carga</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Protetor_de_carga', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Protetor_de_carga', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Protetor_de_carga', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🛑</div>
+                                <span class="item-name">Freio estacionamento</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Freio_de_estacionamento', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Freio_de_estacionamento', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Freio_de_estacionamento', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">📊</div>
+                                <span class="item-name">Painel</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Painel_de_instrumentacao', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Painel_de_instrumentacao', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Painel_de_instrumentacao', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">💡</div>
+                                <span class="item-name">Faróis</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Farois', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Farois', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Farois', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🔊</div>
+                                <span class="item-name">Sinal sonoro</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Sinal_Sonoro', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Sinal_Sonoro', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Sinal_Sonoro', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🕹️</div>
+                                <span class="item-name">Alavanca comandos</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Alavanca_de_comandos', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Alavanca_de_comandos', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Alavanca_de_comandos', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🍴</div>
+                                <span class="item-name">Garfo</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Garfos', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Garfos', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Garfos', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">⛓️</div>
+                                <span class="item-name">Corrente</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Corrente', 'eletrica')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Corrente', 'eletrica')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Corrente', 'eletrica')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Checklist Paleteira -->
+                    <div id="checklist_paleteira" class="checklist-container hidden">
+                        <h3>🛒 Checklist Paleteira</h3>
+                        
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🦶</div>
+                                <span class="item-name">Pedais</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pedais', 'paleteira')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pedais', 'paleteira')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pedais', 'paleteira')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🔋</div>
+                                <span class="item-name">Bateria</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Bateria', 'paleteira')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Bateria', 'paleteira')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Bateria', 'paleteira')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🔄</div>
+                                <span class="item-name">Direção</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Direcao', 'paleteira')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Direcao', 'paleteira')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Direcao', 'paleteira')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">📢</div>
+                                <span class="item-name">Buzina</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Buzina', 'paleteira')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Buzina', 'paleteira')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Buzina', 'paleteira')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">⚙️</div>
+                                <span class="item-name">Pneus/Rodas</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pneus', 'paleteira')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pneus', 'paleteira')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Pneus', 'paleteira')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🛑</div>
+                                <span class="item-name">Freio estacionamento</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Freio_de_estacionamento', 'paleteira')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Freio_de_estacionamento', 'paleteira')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Freio_de_estacionamento', 'paleteira')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">📊</div>
+                                <span class="item-name">Painel</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Painel_de_instrumentacao', 'paleteira')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Painel_de_instrumentacao', 'paleteira')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Painel_de_instrumentacao', 'paleteira')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">💡</div>
+                                <span class="item-name">Faróis</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Farois', 'paleteira')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Farois', 'paleteira')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Farois', 'paleteira')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🔊</div>
+                                <span class="item-name">Sinal sonoro</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Sinal_Sonoro', 'paleteira')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Sinal_Sonoro', 'paleteira')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Sinal_Sonoro', 'paleteira')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🕹️</div>
+                                <span class="item-name">Alavanca comandos</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Alavanca_de_comandos', 'paleteira')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Alavanca_de_comandos', 'paleteira')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Alavanca_de_comandos', 'paleteira')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🍴</div>
+                                <span class="item-name">Garfo</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Garfos', 'paleteira')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Garfos', 'paleteira')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Garfos', 'paleteira')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">⛓️</div>
+                                <span class="item-name">Corrente</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Corrente', 'paleteira')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Corrente', 'paleteira')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Corrente', 'paleteira')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+
+                        <div class="checklist-item-modern">
+                            <div class="item-info">
+                                <div class="item-icon">🪑</div>
+                                <span class="item-name">Plataforma</span>
+                            </div>
+                            <div class="status-buttons">
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Plataforma_do_Operador', 'paleteira')" data-status="Conforme">✅</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Plataforma_do_Operador', 'paleteira')" data-status="Nao Conforme">❌</button>
+                                <button type="button" class="status-btn" onclick="setStatus(this, 'Plataforma_do_Operador', 'paleteira')" data-status="Nao Aplicavel">⭕</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Não Conformidade -->
+                    <div style="margin: 20px 0;">
+                        <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 12px;">
+                            <span style="font-weight: 700; color: #0B2447;">⚠️ Não conformidade?</span>
+                            <div style="display: flex; gap: 20px;">
+                                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                                    <input type="radio" id="naoConformidadeSim" name="nao_conformidade" value="Sim" onchange="toggleNaoConformidadeInfo()"> Sim
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                                    <input type="radio" id="naoConformidadeNao" name="nao_conformidade" value="Não" checked onchange="toggleNaoConformidadeInfo()"> Não
+                                </label>
+                            </div>
+                        </div>
+                        <div id="naoConformidadeInfoGroup" class="hidden">
+                            <textarea id="nao_conformidade_info" name="nao_conformidade_info" class="modern-input" rows="2" placeholder="Descreva a não conformidade encontrada..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Botões de ação -->
+                    <div class="action-buttons">
+                        <button type="submit" class="btn-primary">✓ Salvar Checklist</button>
+                        <button type="button" class="btn-secondary" onclick="voltarParaMenu()">← Cancelar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tela do Histórico -->
+        <div id="tela-historico" class="hidden">
+            <div class="glass-card">
+                <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+                    <button class="btn-primary" onclick="exportarCSV()" style="flex: 1;">📤 Exportar CSV</button>
+                    <button class="btn-danger" onclick="limparHistorico()" style="flex: 1;">🗑️ Limpar</button>
+                </div>
+                <div id="historicoList" class="historico-container">
+                    <!-- Histórico será carregado aqui -->
+                </div>
+                <button class="btn-secondary" onclick="voltarParaMenu()" style="width: 100%; margin-top: 20px;">← Voltar ao Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variáveis de controle
+        var telaAtual = 'inicial';
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            mostrarTela('inicial');
+            
+            var hoje = new Date();
+            var data = hoje.toISOString().split('T')[0];
+            var hora = hoje.toTimeString().split(' ')[0].substring(0, 5);
+            
+            var dataInput = document.getElementById('data');
+            var horaInput = document.getElementById('hora');
+            
+            if (dataInput) dataInput.value = data;
+            if (horaInput) horaInput.value = hora;
+            
+            displayChecklist();
+            toggleNaoConformidadeInfo();
+            atualizarStats();
+        });
+
+        // Função para mostrar telas
+        function mostrarTela(tela) {
+            document.getElementById('tela-inicial').classList.add('hidden');
+            document.getElementById('tela-form').classList.add('hidden');
+            document.getElementById('tela-historico').classList.add('hidden');
+            
+            if (tela === 'inicial') {
+                document.getElementById('tela-inicial').classList.remove('hidden');
+                document.getElementById('btnVoltar').classList.add('hidden');
+                telaAtual = 'inicial';
+                atualizarStats();
+            } else if (tela === 'form') {
+                document.getElementById('tela-form').classList.remove('hidden');
+                document.getElementById('btnVoltar').classList.remove('hidden');
+                telaAtual = 'form';
+            } else if (tela === 'historico') {
+                document.getElementById('tela-historico').classList.remove('hidden');
+                document.getElementById('btnVoltar').classList.remove('hidden');
+                telaAtual = 'historico';
+                carregarHistorico();
+            }
+        }
+
+        // Navegação
+        function irParaNovoChecklist() {
+            mostrarTela('form');
+        }
+
+        function irParaHistorico() {
+            mostrarTela('historico');
+        }
+
+        function voltarParaMenu() {
+            mostrarTela('inicial');
+        }
+
+        function voltarTelaAnterior() {
+            if (telaAtual === 'form' || telaAtual === 'historico') {
+                voltarParaMenu();
+            }
+        }
+
+        // Início rápido
+        function inicioRapido(tipo) {
+            var select = document.getElementById('empilhadeira_tipo');
+            if (select) {
+                select.value = tipo;
+                mostrarTela('form');
+                displayChecklist();
+            }
+        }
+
+        // Função para atualizar stats
+        function atualizarStats() {
+            var historico = JSON.parse(localStorage.getItem('checklists') || '[]');
+            var hoje = new Date().toISOString().split('T')[0];
+            
+            var inspecoesHoje = 0;
+            var naoConformes7dias = 0;
+            var dataLimite = new Date();
+            dataLimite.setDate(dataLimite.getDate() - 7);
+            
+            for (var i = 0; i < historico.length; i++) {
+                if (historico[i].data === hoje) {
+                    inspecoesHoje++;
+                }
+                
+                var dataItem = new Date(historico[i].data + 'T' + (historico[i].hora || '00:00'));
+                if (dataItem >= dataLimite && historico[i].temNaoConformidade) {
+                    naoConformes7dias++;
+                }
+            }
+            
+            document.getElementById('statsHoje').textContent = inspecoesHoje;
+            document.getElementById('statsNaoConforme').textContent = naoConformes7dias;
+        }
+
+        // Função para definir status rápido
+        function setStatus(botao, item, tipo) {
+            // Remove active de todos os botões do grupo
+            var botoes = botao.parentNode.querySelectorAll('.status-btn');
+            for (var i = 0; i < botoes.length; i++) {
+                botoes[i].classList.remove('active');
+            }
+            
+            // Adiciona active no botão clicado
+            botao.classList.add('active');
+            
+            // Atualiza o select correspondente
+            var selectName = tipo + '_item_' + item;
+            var select = document.querySelector('select[name="' + selectName + '"]');
+            if (!select) {
+                // Se não existir, cria um select hidden
+                select = document.createElement('select');
+                select.name = selectName;
+                select.style.display = 'none';
+                document.getElementById('checklistForm').appendChild(select);
+                
+                var option1 = document.createElement('option');
+                option1.value = 'Conforme';
+                var option2 = document.createElement('option');
+                option2.value = 'Nao Conforme';
+                var option3 = document.createElement('option');
+                option3.value = 'Nao Aplicavel';
+                
+                select.appendChild(option1);
+                select.appendChild(option2);
+                select.appendChild(option3);
+            }
+            
+            select.value = botao.getAttribute('data-status');
+        }
+
+        // Função para mostrar/esconder checklist
+        function displayChecklist() {
+            var selectedType = document.getElementById('empilhadeira_tipo').value;
+            var containers = document.querySelectorAll('.checklist-container');
+            
+            for (var i = 0; i < containers.length; i++) {
+                containers[i].classList.add('hidden');
+            }
+            
+            if (selectedType) {
+                var target = document.getElementById('checklist_' + selectedType);
+                if (target) {
+                    target.classList.remove('hidden');
+                }
+            }
+        }
+
+        // Função para toggle não conformidade
+        function toggleNaoConformidadeInfo() {
+            var sim = document.getElementById('naoConformidadeSim');
+            var grupo = document.getElementById('naoConformidadeInfoGroup');
+            
+            if (sim && sim.checked) {
+                grupo.classList.remove('hidden');
+            } else {
+                grupo.classList.add('hidden');
+            }
+        }
+
+        // Função para mostrar toast
+        function showToast(mensagem) {
+            var toast = document.getElementById('toast');
+            toast.textContent = mensagem;
+            toast.classList.remove('hidden');
+            
+            setTimeout(function() {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Funções do Modal
+        function showModal(titulo, conteudo) {
+            document.getElementById('modalTitle').textContent = titulo;
+            document.getElementById('modalBody').textContent = conteudo;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function fecharModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+
+        function fecharModalFora(event) {
+            if (event.target === document.getElementById('modal')) {
+                fecharModal();
+            }
+        }
+
+        // Função para salvar checklist
+        function salvarChecklist(event) {
+            event.preventDefault();
+            
+            var tipo = document.getElementById('empilhadeira_tipo').value;
+            if (!tipo) {
+                showToast('Selecione o tipo de empilhadeira!');
+                return false;
+            }
+
+            var form = document.getElementById('checklistForm');
+            var formData = new FormData(form);
+            var dados = {};
+            
+            for (var pair of formData.entries()) {
+                dados[pair[0]] = pair[1];
+            }
+
+            dados.timestamp = new Date().toISOString();
+            
+            var temNaoConformidade = false;
+            for (var key in dados) {
+                if (dados[key] === 'Nao Conforme') {
+                    temNaoConformidade = true;
+                    break;
+                }
+            }
+            dados.temNaoConformidade = temNaoConformidade;
+
+            var historico = JSON.parse(localStorage.getItem('checklists') || '[]');
+            historico.push(dados);
+            localStorage.setItem('checklists', JSON.stringify(historico));
+
+            showToast('✓ Checklist salvo com sucesso!');
+            
+            setTimeout(function() {
+                voltarParaMenu();
+            }, 1500);
+            
+            return false;
+        }
+
+        // Função para carregar histórico
+        function carregarHistorico() {
+            var historico = JSON.parse(localStorage.getItem('checklists') || '[]');
+            var container = document.getElementById('historicoList');
+            
+            if (historico.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #666; padding: 40px; font-size: 16px;">📭 Nenhum checklist encontrado</p>';
+                return;
+            }
+
+            historico.sort(function(a, b) {
+                return new Date(b.timestamp) - new Date(a.timestamp);
+            });
+
+            var html = '';
+            for (var i = 0; i < historico.length; i++) {
+                var item = historico[i];
+                var statusClass = item.temNaoConformidade ? 'naoconforme' : 'conforme';
+                var badgeClass = item.temNaoConformidade ? 'badge-naoconforme' : 'badge-conforme';
+                var statusText = item.temNaoConformidade ? 'Não Conforme' : 'Conforme';
+                
+                html += '<div class="historico-item-modern ' + statusClass + '">';
+                html += '<div class="historico-header-modern">';
+                html += '<span style="font-weight: 700; color: #0B2447;">' + (item.data || 'N/A') + ' ' + (item.hora || '') + '</span>';
+                html += '<span class="historico-badge ' + badgeClass + '">' + statusText + '</span>';
+                html += '</div>';
+                
+                html += '<div class="historico-info-grid">';
+                html += '<div class="info-chip">👤 ' + (item.nome || 'N/A') + '</div>';
+                html += '<div class="info-chip">🔧 ' + formatarTipo(item.empilhadeira_tipo) + '</div>';
+                html += '<div class="info-chip">⏰ ' + formatarTurno(item.turno) + '</div>';
+                html += '<div class="info-chip">📦 ' + (item.operacao || 'N/A') + '</div>';
+                html += '</div>';
+                
+                if (item.nao_conformidade === 'Sim' && item.nao_conformidade_info) {
+                    html += '<div style="background: #ffebee; color: #f44336; padding: 12px; border-radius: 12px; margin-bottom: 12px; font-size: 14px; border: 1px solid #f44336;">⚠️ ' + item.nao_conformidade_info + '</div>';
+                }
+                
+                html += '<div style="display: flex; gap: 8px;">';
+                html += '<button class="btn-primary" onclick="verDetalhes(' + i + ')" style="flex: 1; padding: 12px;">👁️ Detalhes</button>';
+                html += '<button class="btn-danger" onclick="excluirChecklist(' + i + ')" style="flex: 1; padding: 12px;">🗑️ Excluir</button>';
+                html += '</div>';
+                html += '</div>';
+            }
+            
+            container.innerHTML = html;
+        }
+
+        function formatarTipo(tipo) {
+            if (tipo === 'aGas') return 'A Gás';
+            if (tipo === 'eletrica') return 'Elétrica';
+            if (tipo === 'paleteira') return 'Paleteira';
+            return tipo;
+        }
+
+        function formatarTurno(turno) {
+            if (turno === 'manha') return 'Manhã';
+            if (turno === 'tarde') return 'Tarde';
+            if (turno === 'noite') return 'Noite';
+            return turno;
+        }
+
+        function verDetalhes(index) {
+            var historico = JSON.parse(localStorage.getItem('checklists') || '[]');
+            var item = historico[index];
+            
+            var detalhes = '';
+            for (var key in item) {
+                if (item.hasOwnProperty(key) && key !== 'timestamp' && item[key]) {
+                    var nome = key.replace(/_/g, ' ');
+                    nome = nome.charAt(0).toUpperCase() + nome.slice(1);
+                    detalhes += nome + ': ' + item[key] + '\n';
+                }
+            }
+            
+            showModal('Checklist - ' + item.data + ' ' + item.hora, detalhes);
+        }
+
+        function excluirChecklist(index) {
+            if (confirm('Excluir este checklist?')) {
+                var historico = JSON.parse(localStorage.getItem('checklists') || '[]');
+                historico.splice(index, 1);
+                localStorage.setItem('checklists', JSON.stringify(historico));
+                carregarHistorico();
+                atualizarStats();
+                showToast('✓ Checklist excluído!');
+            }
+        }
+
+        function exportarCSV() {
+            var historico = JSON.parse(localStorage.getItem('checklists') || '[]');
+            
+            if (historico.length === 0) {
+                showToast('Nenhum dado para exportar');
+                return;
+            }
+
+            var csv = 'Data,Hora,Operador,Tipo,Turno,Operação,Status\n';
+            
+            for (var i = 0; i < historico.length; i++) {
+                var item = historico[i];
+                var status = item.temNaoConformidade ? 'Não Conforme' : 'Conforme';
+                csv += (item.data || '') + ',' + (item.hora || '') + ',' + (item.nome || '') + ',' + formatarTipo(item.empilhadeira_tipo) + ',' + formatarTurno(item.turno) + ',' + (item.operacao || '') + ',' + status + '\n';
+            }
+
+            var blob = new Blob([csv], { type: 'text/csv' });
+            var link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'checklists_' + new Date().toISOString().split('T')[0] + '.csv';
+            link.click();
+            
+            showToast('✓ CSV exportado!');
+        }
+
+        function limparDados() {
+            if (confirm('⚠️ Limpar TODOS os dados?')) {
+                localStorage.removeItem('checklists');
+                atualizarStats();
+                showToast('✓ Dados limpos!');
+            }
+        }
+
+        function limparHistorico() {
+            if (confirm('⚠️ Limpar histórico?')) {
+                localStorage.removeItem('checklists');
+                carregarHistorico();
+                atualizarStats();
+                showToast('✓ Histórico limpo!');
+            }
+        }
+    </script>
+</body>
+</html>
